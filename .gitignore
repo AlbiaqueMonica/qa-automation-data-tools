@@ -1,0 +1,23 @@
+# Entorno virtual
+venv/
+
+# Archivos de caché de Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Reportes y salidas generadas localmente
+modulo_*/reportes/
+modulo_*/archivos_output_csv/
+modulo_*/archivos_diseno/
+modulo_*/archivos_excel_salida/
+
+# Archivos de diseño o planillas sensibles/locales
+*.xlsx
+*.xls
+*.csv
+
+#Herramientas en borrador
+tools/*
+*.py
+Nueva/
