@@ -11,6 +11,7 @@ modulo_*/reportes/
 modulo_*/archivos_output_csv/
 modulo_*/archivos_diseno/
 modulo_*/archivos_excel_salida/
+reportes/
 
 # Archivos de diseño o planillas sensibles/locales
 *.xlsx
