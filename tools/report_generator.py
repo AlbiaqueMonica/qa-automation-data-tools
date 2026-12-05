@@ -1,0 +1,104 @@
+"""
+=============================================================================
+ MÓDULO: tools/report_generator.py
+ DESCRIPCIÓN: Submódulo especializado en la generación y exportación 
+              de reportes consolidados en formato Markdown.
+=============================================================================
+"""
+
+import os
+from datetime import datetime
+
+
+def generar_reporte_estructura_markdown(resultados_qa, resultados_tipos_precision, timestamp_str, total_csvs_carpeta, total_archivos_excel, carpeta_modulo):
+    """
+    Construye y escribe los reportes Markdown consolidados (versionado y ULTIMO)
+    respetando la arquitectura modular y los nombres actualizados del proyecto.
+    """
+    carpeta_reportes = os.path.join(carpeta_modulo, "reportes")
+    os.makedirs(carpeta_reportes, exist_ok=True)
+    
+    nombre_versionado = f"reporte_model_files_check_{timestamp_str}.md"
+    path_versionado = os.path.join(carpeta_reportes, nombre_versionado)
+    path_ultimo = os.path.join(carpeta_reportes, "reporte_model_files_check_ULTIMO.md")
+
+    total_entidades = len(resultados_qa)
+    entidades_ok = [r for r in resultados_qa if r['estado'] == 'OK']
+    entidades_alertas = [r for r in resultados_qa if r['estado'] == 'ALERTA']
+    entidades_pendientes = [r for r in resultados_qa if r['estado'] == 'PENDIENTE']
+    
+    pct_exito = (len(entidades_ok) / total_entidades * 100) if total_entidades > 0 else 0
+
+    md = []
+    md.append("# Reporte Consolidado de Validación de Estructura y Modelo")
+    md.append(f"**Módulo:** `{os.path.basename(os.path.abspath(carpeta_modulo))}`  ")
+    md.append(f"**Fecha de Ejecución:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}  ")
+    md.append(f"**Versión Pipeline:** `{timestamp_str}`\n")
+    md.append("---")
+    md.append("## Resumen Ejecutivo Módulo Completo\n")
+    md.append(f"| Métrica Estructural | Valor |")
+    md.append(f"| :--- | :--- |")
+    md.append(f"| **Archivos Excel de Diseño Procesados** | **{total_archivos_excel}** |")
+    md.append(f"| **Total de Entidades/Solapas Válidas Analizadas** | **{total_entidades}** |")
+    md.append(f"| **Archivos CSV Detectados en Output** | **{total_csvs_carpeta}** |")
+    md.append(f"| **Estructuras OK (Coincidencia 100%)** | **{len(entidades_ok)}** ({pct_exito:.1f}%) |")
+    md.append(f"| **Entidades con Alertas de Columnas** | **{len(entidades_alertas)}** |")
+    md.append(f"| **Entidades Pendientes (Sin CSV)** | **{len(entidades_pendientes)}** |\n")
+    
+    md.append("---")
+    md.append("## Entidades Aprobadas (Estructura OK)\n")
+    md.append("| Excel Origen | Entidad / Solapa | Archivo CSV | Filas CSV | Columnas Mapeadas |")
+    md.append("| :--- | :--- | :--- | :--- | :--- |")
+    for r in entidades_ok:
+        md.append(f"| `{r['archivo_origen']}` | `{r['solapa']}` | `{r['csv_nombre']}` | {r['filas_csv']} | {r['cols_esperadas_cant']} |")
+    md.append("\n")
+
+    if entidades_alertas:
+        md.append("---")
+        md.append("## Entidades con Alertas y Desviaciones\n")
+        for r in entidades_alertas:
+            md.append(f"### Solapa: `{r['solapa']}` (Origen: `{r['archivo_origen']}`)")
+            md.append(f"- **Archivo CSV:** `{r['csv_nombre']}`")
+            md.append(f"- **Filas:** {r['filas_csv']} | **Columnas Leídas:** {r['cols_leidas_cant']} (Esperadas en Diseño: {r['cols_esperadas_cant']})")
+            md.append(f"- **Columnas Faltantes en el CSV ({len(r['faltantes'])}):**")
+            for col in r['faltantes']:
+                md.append(f"  - `{col}`")
+            md.append("")
+            md.append(
+                f"- **Columnas Extra en el CSV ({len(r.get('extras', []))}):**"
+            )
+
+            for extra in r.get('extras', []):
+                md.append(f"    - `{extra['columna']}`")
+
+    if entidades_pendientes:
+        md.append("---")
+        md.append("## Entidades Pendientes de Exportación\n")
+        for r in entidades_pendientes:
+            md.append(f"- `{r['solapa']}` (Origen: `{r['archivo_origen']}` - {r['cols_esperadas_cant']} columnas mapeadas)")
+        md.append("")
+
+    # Sección 5: Auditoría de Tipos y Precisión
+    md.append("---")
+    md.append("## 5. Auditoría de Tipos de Datos y Precisión (Schema & Length)\n")
+    if resultados_tipos_precision:
+        md.append("| Solapa / Entidad | Archivo CSV | Campo / Columna | Motivo del Desvío | Fila de Ejemplo |")
+        md.append("| :--- | :--- | :--- | :--- | :--- |")
+        for rp in resultados_tipos_precision:
+            for d in rp['desvios']:
+                md.append(f"| `{rp['solapa']}` | `{rp['csv_nombre']}` | `{d['columna']}` | {d['motivo']} | `{d['ejemplo']}` |")
+        md.append("")
+    else:
+        md.append("> **[OK] Validación exitosa:** No se detectaron desvíos en tipos de datos ni longitudes máximas (Scale/Precision) en ninguna de las entidades evaluadas.\n")
+
+    contenido_md = "\n".join(md)
+
+    with open(path_versionado, "w", encoding="utf-8") as f:
+        f.write(contenido_md)
+
+    with open(path_ultimo, "w", encoding="utf-8") as f:
+        f.write(contenido_md)
+
+    print(f"\n[OK] Reportes de estructura generados con éxito:")
+    print(f"   -> Versionado: {path_versionado}")
+    print(f"   -> Último:      {path_ultimo}")
