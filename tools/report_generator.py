@@ -174,7 +174,8 @@ def generar_reporte_estructura_markdown(
 
                 md.append(
                     f"| {rp['solapa']} | {rp['csv_nombre']} | "
-                    f"{d['columna']} | {motivo} | {ejemplo} |"
+                    f"{d['columna']} (diseño: {d.get('nombre_diseno', d['columna'])}) | "
+                    f"{motivo} | {ejemplo} |"
                 )
 
         md.append("")

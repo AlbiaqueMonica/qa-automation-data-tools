@@ -79,17 +79,6 @@ def validar_estructura_entidad(df_solapa, col_mapeo, df_csv):
         )
 
     # 1. Obtener columnas documentadas
-    """
-    if "Table name" in df_solapa.columns:
-        df_mapeables = df_solapa.dropna(subset=[col_mapeo, "Table name"])
-        df_mapeables = df_mapeables[
-            df_mapeables["Table name"].astype(str).str.upper() != "NOT_MAPPABLE"
-        ]
-    else:
-        df_mapeables = df_solapa.dropna(subset=[col_mapeo])
-    """
-
-    # 1. Obtener columnas documentadas
     # Se consideran también los campos derivados de reglas o constantes.
 
     df_mapeables = df_solapa.dropna(subset=[col_mapeo]).copy()
@@ -209,244 +198,16 @@ def validar_estructura_entidad(df_solapa, col_mapeo, df_csv):
     }
 
 
-"""
-def validar_estructura_entidad(df_solapa, col_mapeo, df_csv):
-
-    def normalizar_nombre(valor):
-        return str(valor).strip().upper()
-
-    def es_comentario_inactivo(valor):
-        comms = unicodedata.normalize("NFKC", str(valor))
-        comms = re.sub(r"\\s+", " ", comms).strip().lower()
-
-        return any(
-            expresion in comms
-            for expresion in [
-                "not used",
-                "not in use",
-                "deprecated",
-                "no longer used",
-                "no longer in use",
-                "obsolete field",
-                "field obsolete",
-                "unused field",
-                "field is inactive",
-                "column inactive",
-            ]
-        )
-
-    # 1. Obtener columnas documentadas
-    if "Table name" in df_solapa.columns:
-        df_mapeables = df_solapa.dropna(subset=[col_mapeo, "Table name"])
-        df_mapeables = df_mapeables[
-            df_mapeables["Table name"].astype(str).str.upper() != "NOT_MAPPABLE"
-        ]
-    else:
-        df_mapeables = df_solapa.dropna(subset=[col_mapeo])
-
-    columnas_esperadas_csv = df_mapeables[col_mapeo].tolist()
-
-    columnas_esperadas_upper = {normalizar_nombre(c) for c in columnas_esperadas_csv}
-
-    csv_cols_lower = {str(col).strip().lower(): col for col in df_csv.columns}
-
-    columnas_esperadas_exactas = {str(c).strip() for c in columnas_esperadas_csv}
-
-    columnas_reales = {str(c).strip() for c in df_csv.columns}
-
-    # 2. Identificar todas las columnas inactivas según el diseño
-    columnas_inactivas = set()
-
-    if "Comments" in df_solapa.columns:
-        for _, row in df_solapa.iterrows():
-            nombre_columna = row.get(col_mapeo, "")
-
-            if pd.isna(nombre_columna):
-                continue
-
-            if es_comentario_inactivo(row.get("Comments", "")):
-                columnas_inactivas.add(normalizar_nombre(nombre_columna))
-
-    # 3. Detectar diferencias de mayúsculas/minúsculas
-    nombres_incorrectos = []
-
-    for col_real in columnas_reales:
-        col_up = normalizar_nombre(col_real)
-
-        if (
-            col_up in columnas_esperadas_upper
-            and col_real not in columnas_esperadas_exactas
-        ):
-            esperado = next(
-                (
-                    c
-                    for c in columnas_esperadas_exactas
-                    if normalizar_nombre(c) == col_up
-                ),
-                None,
-            )
-
-            nombres_incorrectos.append({"csv": col_real, "esperado": esperado})
-
-    # 4. Columnas faltantes en el CSV
-    # Se permiten las que están marcadas como inactivas
-    columnas_faltantes = []
-
-    for col in columnas_esperadas_csv:
-        col_str = str(col).strip()
-        col_up = normalizar_nombre(col_str)
-
-        if not col_str or col_str.lower() == "nan":
-            continue
-
-        if col_up.lower() not in csv_cols_lower:
-            if col_up not in columnas_inactivas:
-                columnas_faltantes.append(col)
-
-    # 5. Detectar columnas inactivas que aparecen en el CSV
-    columnas_inactivas_presentes = []
-
-    for col_c in df_csv.columns:
-        if normalizar_nombre(col_c) in columnas_inactivas:
-            columnas_inactivas_presentes.append(
-                {
-                    "columna": col_c,
-                    "motivo": "La columna está marcada como Not used / inactiva en el diseño",
-                }
-            )
-
-    # 6. Columnas extra no documentadas
-    cols_extra_no_inactivas = []
-
-    for col_c in df_csv.columns:
-        col_up = normalizar_nombre(col_c)
-
-        if col_up not in columnas_esperadas_upper and col_up not in columnas_inactivas:
-            cols_extra_no_inactivas.append({"columna": col_c})
-
-    return {
-        "columnas_esperadas": columnas_esperadas_csv,
-        "faltantes": columnas_faltantes,
-        "cols_extra": cols_extra_no_inactivas,
-        "casing_incorrecto": nombres_incorrectos,
-        "columnas_inactivas_presentes": columnas_inactivas_presentes,
-    }
-
-"""
-
-'''
-def validar_estructura_entidad(df_solapa, col_mapeo, df_csv):
-    """
-    Compara las columnas definidas en el diseño Excel con las reales leídas en el CSV,
-    ignorando columnas faltantes si están marcadas como inactivas/Not used en los comentarios.
-    """
-    if "Table name" in df_solapa.columns:
-        df_mapeables = df_solapa.dropna(subset=[col_mapeo, "Table name"])
-        df_mapeables = df_mapeables[
-            df_mapeables["Table name"].astype(str).str.upper() != "NOT_MAPPABLE"
-        ]
-    else:
-        df_mapeables = df_solapa.dropna(subset=[col_mapeo])
-
-    print(df_mapeables[[col_mapeo]].tail(20).to_string())
-
-    columnas_esperadas_csv = df_mapeables[col_mapeo].tolist()
-    columnas_esperadas_upper = {str(c).strip().upper() for c in columnas_esperadas_csv}
-
-    csv_cols_lower = {col.strip().lower(): col for col in df_csv.columns}
-
-    columnas_esperadas_exactas = {str(c).strip() for c in columnas_esperadas_csv}
-
-    columnas_reales = {str(c).strip() for c in df_csv.columns}
-
-    nombres_incorrectos = []
-
-    for col_real in columnas_reales:
-        if (
-            col_real.upper() in {c.upper() for c in columnas_esperadas_exactas}
-            and col_real not in columnas_esperadas_exactas
-        ):
-            esperado = next(
-                (
-                    c
-                    for c in columnas_esperadas_exactas
-                    if c.upper() == col_real.upper()
-                ),
-                None,
-            )
-
-            nombres_incorrectos.append({"csv": col_real, "esperado": esperado})
-
-    # 1. Columnas faltantes en el CSV (ignorando las inactivas por diseño en Comments)
-    columnas_faltantes = []
-    for col in columnas_esperadas_csv:
-        col_str = str(col).strip()
-        if not col_str or col_str.lower() == "nan":
-            continue
-
-        if col_str.lower() not in csv_cols_lower:
-            # Comprobar si está marcada como inactiva / Not used en el diseño
-            fila_diseno = df_solapa[
-                df_solapa[col_mapeo].astype(str).str.strip().str.upper()
-                == col_str.upper()
-            ]
-            es_inactiva = False
-
-            if not fila_diseno.empty and "Comments" in df_solapa.columns:
-                for _, row in fila_diseno.iterrows():
-                    comms = str(row.get("Comments", "")).lower()
-                    if (
-                        "not used" in comms
-                        or "deprecated" in comms
-                        or "not in use" in comms
-                        or "inactive" in comms
-                    ):
-                        es_inactiva = True
-                        break
-
-            if not es_inactiva:
-                columnas_faltantes.append(col)
-
-    # 2. Columnas extra en el CSV (no documentadas y que no estén inactivas por diseño)
-    cols_extra_no_inactivas = []
-    for col_c in df_csv.columns:
-        col_c_up = col_c.strip().upper()
-        if col_c_up not in columnas_esperadas_upper:
-            fila_diseno = df_solapa[
-                df_solapa[col_mapeo].astype(str).str.strip().str.upper() == col_c_up
-            ]
-            es_inactiva = False
-            if not fila_diseno.empty and "Comments" in df_solapa.columns:
-                for _, row in fila_diseno.iterrows():
-                    comms = str(row.get("Comments", "")).lower()
-                    if (
-                        "not used" in comms
-                        or "deprecated" in comms
-                        or "not in use" in comms
-                        or "inactive" in comms
-                    ):
-                        es_inactiva = True
-                        break
-
-            if not es_inactiva:
-                cols_extra_no_inactivas.append({"columna": col_c})
-
-            print(f"Esperadas: {len(columnas_esperadas_exactas)}")
-
-            print(sorted(columnas_esperadas_exactas))
-
-    return {
-        "columnas_esperadas": columnas_esperadas_csv,
-        "faltantes": columnas_faltantes,
-        "cols_extra": cols_extra_no_inactivas,
-        "casing_incorrecto": nombres_incorrectos,
-    }
-'''
-
-
 def auditar_tipos_precision(df_solapa, col_mapeo, df_csv):
 
     desvios = []
+
+    # Crear índice de columnas del CSV ignorando mayúsculas/minúsculas
+    columnas_csv = {}
+
+    for columna in df_csv.columns:
+        clave = str(columna).strip().upper()
+        columnas_csv.setdefault(clave, []).append(columna)
 
     for _, row in df_solapa.iterrows():
 
@@ -455,14 +216,20 @@ def auditar_tipos_precision(df_solapa, col_mapeo, df_csv):
         if not nombre_csv:
             continue
 
-        if nombre_csv not in df_csv.columns:
+        # Buscar la columna ignorando diferencias de casing
+        coincidencias = columnas_csv.get(nombre_csv.upper(), [])
+
+        # Si no existe o hay más de una coincidencia, no auditarla
+        if len(coincidencias) != 1:
             continue
+
+        nombre_columna_real = coincidencias[0]
 
         tipo_esperado = str(row.get("Data type / schema", "")).strip().lower()
 
         precision = str(row.get("Scale/Precision", "")).strip()
 
-        serie = df_csv[nombre_csv].dropna()
+        serie = df_csv[nombre_columna_real].dropna()
 
         if serie.empty:
             continue
@@ -493,6 +260,7 @@ def auditar_tipos_precision(df_solapa, col_mapeo, df_csv):
                     desvios.append(
                         {
                             "columna": nombre_csv,
+                            "columna": nombre_columna_real,
                             "tipo": "STRING_LENGTH",
                             "esperado": max_len,
                             "encontrados": len(largos_invalidos),
@@ -514,7 +282,8 @@ def auditar_tipos_precision(df_solapa, col_mapeo, df_csv):
 
                 desvios.append(
                     {
-                        "columna": nombre_csv,
+                        "columna": nombre_columna_real,
+                        "nombre_diseno": nombre_csv,
                         "tipo": "INTEGER",
                         "encontrados": len(invalidos),
                     }
@@ -553,7 +322,8 @@ def auditar_tipos_precision(df_solapa, col_mapeo, df_csv):
 
                     desvios.append(
                         {
-                            "columna": nombre_csv,
+                            "columna": nombre_columna_real,
+                            "nombre_diseno": nombre_csv,
                             "tipo": "DECIMAL_INVALIDO",
                             "valor": valor,
                             "fila": int(idx) + 2,
@@ -581,7 +351,8 @@ def auditar_tipos_precision(df_solapa, col_mapeo, df_csv):
 
                     desvios.append(
                         {
-                            "columna": nombre_csv,
+                            "columna": nombre_columna_real,
+                            "nombre_diseno": nombre_csv,
                             "tipo": "SCALE",
                             "valor": valor,
                             "esperado": scale_esperado,
@@ -594,7 +365,8 @@ def auditar_tipos_precision(df_solapa, col_mapeo, df_csv):
 
                     desvios.append(
                         {
-                            "columna": nombre_csv,
+                            "columna": nombre_columna_real,
+                            "nombre_diseno": nombre_csv,
                             "tipo": "PRECISION",
                             "valor": valor,
                             "esperado": precision_total,
@@ -616,7 +388,8 @@ def auditar_tipos_precision(df_solapa, col_mapeo, df_csv):
 
                 desvios.append(
                     {
-                        "columna": nombre_csv,
+                        "columna": nombre_columna_real,
+                        "nombre_diseno": nombre_csv,
                         "tipo": "DATE",
                         "encontrados": int(invalidos.sum()),
                     }
