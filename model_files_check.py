@@ -16,6 +16,7 @@ VALIDACIONES INCLUIDAS:
        - Detección de columnas marcadas como NOT USED que están presentes.
        - Detección de columnas duplicadas en el diseño.
        - Detección de columnas duplicadas en el CSV.
+       - Detección de campos mandatorios.
 
     2. VALIDACIÓN DE TIPOS Y PRECISIÓN
        - STRING: longitud máxima permitida.

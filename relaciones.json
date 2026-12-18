@@ -58,6 +58,15 @@
         },
         {
             "modulo_padre": "modulo_party_customer",
+            "padre": "CES_ADDRESSCONTACTROLE_INDIVIDUAL",
+            "campo_padre": "CONTACT_ID",
+            "modulo_hijo": "modulo_party_customer",
+            "hijo": "CES_CONTACTMEDIUMEADDRESS",
+            "campo_hijo": "CONTACT_ID",
+            "validar_sentido": "padre_a_hijo"
+        },
+        {
+            "modulo_padre": "modulo_party_customer",
             "padre": "CES_INDIVIDUAL",
             "campo_padre": "CONTACTOBJID",
             "modulo_hijo": "modulo_party_customer",
