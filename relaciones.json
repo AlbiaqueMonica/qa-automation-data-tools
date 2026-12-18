@@ -1,0 +1,76 @@
+{
+    "relaciones": [
+        {
+            "modulo_padre": "modulo_party_customer",
+            "padre": "CES_GEOGRAPHICADDRESS",
+            "campo_padre": "ADDRESS_ID",
+            "modulo_hijo": "modulo_party_customer",
+            "hijo": "CES_ORGANIZATION",
+            "campo_hijo": "ORG_ADDRESS2ADDRESS"
+        },
+        {
+            "modulo_padre": "modulo_party_customer",
+            "padre": "CES_GEOGRAPHICADDRESS",
+            "campo_padre": "ADDRESS_ID",
+            "modulo_hijo": "modulo_party_customer",
+            "hijo": "CES_ADDRESSCONTACTROLE_BA",
+            "campo_hijo": "ADDR_SRC_LOWID"
+        },
+        {
+            "modulo_padre": "modulo_party_customer",
+            "padre": "CES_GEOGRAPHICADDRESS",
+            "campo_padre": "ADDRESS_ID",
+            "modulo_hijo": "modulo_party_customer",
+            "hijo": "CES_ADDRESSCONTACTROLE_FA",
+            "campo_hijo": "ADDR_SRC_LOWID"
+        },
+        {
+            "modulo_padre": "modulo_party_customer",
+            "padre": "CES_GEOGRAPHICADDRESS",
+            "campo_padre": "ADDRESS_ID",
+            "modulo_hijo": "modulo_party_customer",
+            "hijo": "CES_ADDRESSCONTACTROLE_PCN",
+            "campo_hijo": "ADDR_SRC_LOWID"
+        },
+        {
+            "modulo_padre": "modulo_party_customer",
+            "padre": "CES_GEOGRAPHICADDRESS",
+            "campo_padre": "ADDRESS_ID",
+            "modulo_hijo": "modulo_party_customer",
+            "hijo": "CES_ADDRESSCONTACTROLE_CUSTOMER",
+            "campo_hijo": "ADDR_SRC_LOWID"
+        },
+        {
+            "modulo_padre": "modulo_party_customer",
+            "padre": "CES_GEOGRAPHICADDRESS",
+            "campo_padre": "ADDRESS_ID",
+            "modulo_hijo": "modulo_party_customer",
+            "hijo": "CES_ADDRESSCONTACTROLE_SUBSCRIBER",
+            "campo_hijo": "ADDR_SRC_LOWID"
+        },
+        {
+            "modulo_padre": "modulo_party_customer",
+            "padre": "CES_GEOGRAPHICADDRESS",
+            "campo_padre": "ADDRESS_ID",
+            "modulo_hijo": "modulo_party_customer",
+            "hijo": "CES_ADDRESSCONTACTROLE_INDIVIDUAL",
+            "campo_hijo": "CONTACT_ROLE2ADDRESS"
+        },
+        {
+            "modulo_padre": "modulo_party_customer",
+            "padre": "CES_INDIVIDUAL",
+            "campo_padre": "CONTACTOBJID",
+            "modulo_hijo": "modulo_party_customer",
+            "hijo": "CES_ADDRESSCONTACTROLE_INDIVIDUAL",
+            "campo_hijo": "CONTACT_OBJID"
+        },
+        {
+            "modulo_padre": "modulo_party_customer",
+            "padre": "CES_BILLINGACCOUNT",
+            "campo_padre": "EXTERNALFAID",
+            "modulo_hijo": "modulo_party_customer",
+            "hijo": "CES_ADDRESSCONTACTROLE_FA",
+            "campo_hijo": "FA_ID"
+        }
+    ]
+}

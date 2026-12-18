@@ -1,0 +1,89 @@
+
+/* Estilo general del reporte */
+body {
+    font-family: Arial, sans-serif;
+    color: #222222;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+/* Título principal */
+h1 {
+    color: #17365D;
+    font-size: 23px;
+    border-bottom: 2px solid #17365D;
+    padding-bottom: 8px;
+}
+
+/* Subtítulos */
+h2 {
+    color: #1F4E79;
+    font-size: 17px;
+    margin-top: 24px;
+}
+
+h3 {
+    color: #2F5597;
+    font-size: 13px;
+}
+
+/* Texto y listas */
+p, li {
+    color: #222222;
+}
+
+/* Tablas */
+table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 10px;
+}
+
+th {
+    background-color: #17365D;
+    color: #FFFFFF;
+    font-weight: bold;
+    padding: 7px;
+    border: 1px solid #B4C6E7;
+}
+
+td {
+    color: #222222;
+    padding: 6px;
+    border: 1px solid #B4C6E7;
+}
+
+/* Filas alternadas */
+tr:nth-child(even) {
+    background-color: #EAF0F8;
+}
+
+/* Texto de código dentro del reporte */
+code {
+    color: #111111 !important;
+    background-color: transparent !important;
+    font-family: Arial, sans-serif;
+    font-size: inherit;
+    font-weight: normal;
+}
+
+/* SIN MATCH: rojo */
+.tabla-problemas tr.sin-match td {
+    background-color: #F4CCCC !important;
+    color: #990000 !important;
+    font-weight: bold;
+}
+
+/* REPETIDO: naranja */
+.tabla-problemas tr.repetido td {
+    background-color: #FCE4D6 !important;
+    color: #9E480E !important;
+    font-weight: bold;
+}
+
+/* FK VACIA: amarillo */
+.tabla-problemas tr.fk-vacia td {
+    background-color: #FFF2CC !important;
+    color: #7F6000 !important;
+    font-weight: bold;
+}

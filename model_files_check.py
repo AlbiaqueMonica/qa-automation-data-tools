@@ -1,9 +1,36 @@
 """
 =============================================================================
- SCRIPT ORQUESTADOR: model_files_check.py
- DESCRIPCIÓN: Punto de entrada principal en la raíz del proyecto para la
-              validación estructural y de modelos (separado del contenido de datos).
-              Coordina el pipeline modular ubicado en la carpeta tools/.
+SCRIPT: model_files_check.py
+
+DESCRIPCIÓN:
+    Script orquestador para la validación de archivos CSV contra los modelos
+    de diseño definidos en Excel.
+
+    Coordina el pipeline modular ubicado en la carpeta tools/.
+
+VALIDACIONES INCLUIDAS:
+
+    1. VALIDACIÓN ESTRUCTURAL
+       - Detección de columnas faltantes respecto del diseño.
+       - Detección de columnas adicionales en el CSV.
+       - Detección de columnas marcadas como NOT USED que están presentes.
+       - Detección de columnas duplicadas en el diseño.
+       - Detección de columnas duplicadas en el CSV.
+
+    2. VALIDACIÓN DE TIPOS Y PRECISIÓN
+       - STRING: longitud máxima permitida.
+       - INTEGER: formato de número entero.
+       - DECIMAL / NUMBER / NUMERIC:
+           * Validez del valor numérico.
+           * SCALE: cantidad de decimales.
+           * PRECISION: cantidad total de dígitos.
+       - DATE: validez del formato de fecha.
+
+    3. REPORTE DE RESULTADOS
+       - Consolidación de los resultados de las validaciones.
+       - Identificación de desvíos y valores de ejemplo.
+       - Generación de reporte general en formato Markdown.
+
 =============================================================================
 """
 
@@ -100,7 +127,7 @@ def ejecutar_auditoria_modelo(carpeta_modulo):
                     faltantes = validacion_struct["faltantes"]
                     extras = validacion_struct["cols_extra"]
                     # Casing: formato de mayúsculas y minúsculas.
-                    casing_incorrecto = validacion_struct.get("casing_incorrecto", [])
+                    # casing_incorrecto = validacion_struct.get("casing_incorrecto", [])
 
                     # Nueva validación: campos Not used presentes en el CSV
                     inactivas_presentes = validacion_struct.get(
@@ -113,7 +140,7 @@ def ejecutar_auditoria_modelo(carpeta_modulo):
 
                     res_item["faltantes"] = faltantes
                     res_item["extras"] = extras
-                    res_item["casing_incorrecto"] = casing_incorrecto
+                    # res_item["casing_incorrecto"] = casing_incorrecto
                     res_item["inactivas_presentes"] = inactivas_presentes
                     res_item["duplicados_diseno"] = duplicados_diseno
                     res_item["duplicados_csv"] = duplicados_csv
@@ -126,10 +153,6 @@ def ejecutar_auditoria_modelo(carpeta_modulo):
                         or duplicados_csv
                     ):
                         res_item["estado"] = "ALERTA"
-
-                    elif casing_incorrecto:
-                        res_item["estado"] = "WARNING"
-
                     else:
                         res_item["estado"] = "OK"
 
@@ -138,7 +161,7 @@ def ejecutar_auditoria_modelo(carpeta_modulo):
                         f"'{nombre_csv_encontrado}': "
                         f"Faltantes={len(faltantes)} "
                         f"Extras={len(extras)} "
-                        f"Casing={len(casing_incorrecto)} "
+                        # f"Casing={len(casing_incorrecto)} "
                         f"Not used presentes={len(inactivas_presentes)} "
                         f"Duplicados diseño={len(duplicados_diseno)} "
                         f"Duplicados CSV={len(duplicados_csv)} "
@@ -185,12 +208,66 @@ def ejecutar_auditoria_modelo(carpeta_modulo):
         )
 
 
+def ejecutar_auditoria_todos_los_modulos(ruta_base):
+    """
+    Ejecuta la auditoría estructural para todos los módulos
+    que tengan las carpetas requeridas.
+    """
+
+    carpetas = sorted(
+        nombre
+        for nombre in os.listdir(ruta_base)
+        if nombre.startswith("modulo_")
+        and os.path.isdir(os.path.join(ruta_base, nombre))
+    )
+
+    if not carpetas:
+        print("[AVISO] No se encontraron módulos.")
+        return
+
+    print(f"\nMódulos encontrados: {len(carpetas)}")
+
+    for nombre_modulo in carpetas:
+        carpeta_modulo = os.path.join(ruta_base, nombre_modulo)
+
+        ruta_diseno = os.path.join(carpeta_modulo, "archivos_diseno")
+        ruta_csv = os.path.join(carpeta_modulo, "archivos_output_csv")
+
+        if not os.path.isdir(ruta_diseno) or not os.path.isdir(ruta_csv):
+            print(f"\n[OMITIDO] {nombre_modulo}: " "faltan carpetas de diseño o CSV.")
+            continue
+
+        print("\n" + "=" * 70)
+        print(f"INICIANDO AUDITORÍA: {nombre_modulo}")
+        print("=" * 70)
+
+        ejecutar_auditoria_modelo(carpeta_modulo)
+
+    print("\n" + "=" * 70)
+    print("FINALIZÓ LA AUDITORÍA DE TODOS LOS MÓDULOS.")
+    print("=" * 70)
+
+
 if __name__ == "__main__":
+
     parser = argparse.ArgumentParser(
         description="Orquestador de validación de estructura y modelo de archivos."
     )
+
     parser.add_argument(
-        "--modulo", type=str, default=".", help="Ruta a la carpeta del módulo."
+        "--modulo",
+        type=str,
+        default=None,
+        help="Ruta a la carpeta de un módulo específico. "
+        "Si no se indica, procesa todos los módulos.",
     )
+
     args = parser.parse_args()
-    ejecutar_auditoria_modelo(args.modulo)
+
+    # Carpeta raíz donde se encuentra model_files_check.py
+    ruta_base = os.path.dirname(os.path.abspath(__file__))
+
+    if args.modulo:
+        ejecutar_auditoria_modelo(args.modulo)
+    else:
+        ejecutar_auditoria_todos_los_modulos(ruta_base)

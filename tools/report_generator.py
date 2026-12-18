@@ -80,6 +80,46 @@ def generar_reporte_estructura_markdown(
         )
     md.append("\n")
 
+    # Resumen de validación estructural por diseño
+    md.append("---")
+    md.append("## Resumen de Validación por Diseño\n")
+
+    # Unificar entidades OK y entidades con alertas
+    entidades_resumen = entidades_ok + entidades_alertas
+
+    # Agrupar entidades por archivo de diseño
+    disenos = {}
+
+    for r in entidades_resumen:
+        archivo = r.get("archivo_origen", "N/A")
+        disenos.setdefault(archivo, []).append(r)
+
+    # Generar resumen de cada diseño
+    for archivo, entidades in disenos.items():
+
+        md.append(f"**Procesando diseño:** `{archivo}`")
+        md.append("")
+
+        for r in entidades:
+            faltantes = len(r.get("faltantes", []))
+            extras = len(r.get("extras", []))
+            inactivas = len(r.get("inactivas_presentes", []))
+            duplicados_diseno = len(r.get("duplicados_diseno", {}))
+            duplicados_csv = len(r.get("duplicados_csv", {}))
+            estado = r.get("estado", "N/A")
+
+            md.append(
+                f"- Solapa `{r['solapa']}`: "
+                f"Faltantes={faltantes} | "
+                f"Extras={extras} | "
+                f"Not used presentes={inactivas} | "
+                f"Duplicados diseño={duplicados_diseno} | "
+                f"Duplicados CSV={duplicados_csv} | "
+                f"Estado={estado}"
+            )
+
+        md.append("")
+
     if entidades_alertas:
         md.append("---")
         md.append("## Entidades con Alertas y Desviaciones\n")
@@ -98,16 +138,18 @@ def generar_reporte_estructura_markdown(
             for extra in r.get("extras", []):
                 md.append(f"    - `{extra['columna']}`")
 
-            casing = r.get("casing_incorrecto", [])
-
-            if casing:
-                md.append("")
-                md.append(f"- **Columnas con diferencia de Casing ({len(casing)}):**")
-
-                for col in casing:
-                    md.append(f"    - `{col}`")
+            # Control de diferencias de Casing (desactivado por requerimiento)
+            # casing = r.get("casing_incorrecto", [])
+            #
+            # if casing:
+            #     md.append("")
+            #     md.append(f"- **Columnas con diferencia de Casing ({len(casing)}):**")
+            #
+            #     for col in casing:
+            #         md.append(f"    - `{col}`")
 
             # Columnas marcadas como Not used que aparecen en el CSV
+
             inactivas = r.get("inactivas_presentes", [])
 
             if inactivas:
@@ -158,7 +200,9 @@ def generar_reporte_estructura_markdown(
 
     # Sección 5: Auditoría de Tipos y Precisión
     md.append("---")
-    md.append("## 5. Auditoría de Tipos de Datos y Precisión (Schema & Length)\n")
+    md.append(
+        "## Desvíos de Auditoría de Tipos de Datos y Precisión (Schema & Length)\n"
+    )
     if resultados_tipos_precision:
         md.append(
             "| Solapa / Entidad | Archivo CSV | Campo / Columna | Motivo del Desvío | Fila de Ejemplo |"
@@ -171,6 +215,7 @@ def generar_reporte_estructura_markdown(
                 motivo = d.get("motivo", d.get("tipo", "N/A"))
 
                 ejemplo = d.get("fila", d.get("ejemplo", d.get("valor", "")))
+                motivo = f'<span style="color:red"><strong>{motivo}</strong></span>'
 
                 md.append(
                     f"| {rp['solapa']} | {rp['csv_nombre']} | "
