@@ -37,23 +37,6 @@ def detectar_columnas_duplicadas(columnas):
 
 
 def validar_estructura_entidad(df_solapa, col_mapeo, df_csv):
-    """
-    print("\n========== DEBUG DISEÑO ==========")
-
-    print("Columna de mapeo:", col_mapeo)
-    print("Columnas del Excel:", df_solapa.columns.tolist())
-    print("Cantidad de filas originales:", len(df_solapa))
-
-    print("\nFilas que contienen CBR:")
-
-    for _, row in df_solapa.iterrows():
-        valores = [str(valor) for valor in row.tolist()]
-
-        if any("CBR" in valor.upper() for valor in valores):
-            print(row.to_dict())
-
-    print("========== FIN DEBUG ==========\n")
-    """
 
     def normalizar_nombre(valor):
         return str(valor).strip().upper()
@@ -187,6 +170,33 @@ def validar_estructura_entidad(df_solapa, col_mapeo, df_csv):
         ):
             cols_extra_no_inactivas.append({"columna": nombre_original})
 
+    # 7. Validar orden de las columnas según el diseño
+
+    orden_incorrecto = {}
+
+    # Solo comparar si no existen duplicados en diseño o CSV
+    if not duplicados_diseno and not duplicados_csv:
+
+        # Campos del diseño que efectivamente están presentes en el CSV
+        orden_esperado = [
+            normalizar_nombre(col)
+            for col in columnas_esperadas_csv
+            if normalizar_nombre(col) in columnas_reales_upper
+        ]
+
+        # Campos esperados encontrados en el CSV, respetando su orden real
+        orden_csv = [
+            normalizar_nombre(col)
+            for col in df_csv.columns
+            if normalizar_nombre(col) in columnas_esperadas_upper
+        ]
+
+        if orden_esperado != orden_csv:
+            orden_incorrecto = {
+                "esperado": orden_esperado,
+                "encontrado": orden_csv,
+            }
+
     return {
         "columnas_esperadas": columnas_esperadas_csv,
         "faltantes": columnas_faltantes,
@@ -195,7 +205,69 @@ def validar_estructura_entidad(df_solapa, col_mapeo, df_csv):
         "columnas_inactivas_presentes": columnas_inactivas_presentes,
         "duplicados_diseno": duplicados_diseno,
         "duplicados_csv": duplicados_csv,
+        "orden_incorrecto": orden_incorrecto,
     }
+
+
+def validar_campos_mandatorios(df_solapa, col_mapeo, df_csv):
+    """
+    Verifica que los campos marcados como Mandatory = Yes
+    no tengan valores nulos, vacíos o con espacios.
+    """
+
+    desvios = []
+
+    # Si el diseño no tiene la columna Mandatory, no aplica esta validación.
+    if "Mandatory" not in df_solapa.columns:
+        return desvios
+
+    # Identificar las columnas reales del CSV sin distinguir casing.
+    columnas_csv = {}
+
+    for columna in df_csv.columns:
+        clave = str(columna).strip().upper()
+        columnas_csv.setdefault(clave, []).append(columna)
+
+    for _, row in df_solapa.iterrows():
+
+        mandatory = row.get("Mandatory", "")
+
+        if pd.isna(mandatory) or str(mandatory).strip().upper() != "YES":
+            continue
+
+        nombre_campo = row.get(col_mapeo, "")
+
+        if pd.isna(nombre_campo) or not str(nombre_campo).strip():
+            continue
+
+        nombre_campo = str(nombre_campo).strip()
+
+        coincidencias = columnas_csv.get(nombre_campo.upper(), [])
+
+        # Si el campo no está en el CSV, ya lo informa la validación estructural.
+        # Si está duplicado, también existe una alerta estructural.
+        if len(coincidencias) != 1:
+            continue
+
+        nombre_real = coincidencias[0]
+        serie = df_csv[nombre_real]
+
+        # Detectar nulos, cadenas vacías y cadenas con espacios solamente.
+        mascara_vacios = serie.isna() | serie.astype(str).str.strip().eq("")
+
+        filas_vacias = [int(indice) + 2 for indice in serie.index[mascara_vacios]]
+
+        if filas_vacias:
+            desvios.append(
+                {
+                    "columna": nombre_real,
+                    "nombre_diseno": nombre_campo,
+                    "cantidad_vacios": len(filas_vacias),
+                    "filas": filas_vacias,
+                }
+            )
+
+    return desvios
 
 
 def auditar_tipos_precision(df_solapa, col_mapeo, df_csv):

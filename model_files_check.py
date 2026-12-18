@@ -51,6 +51,7 @@ from tools.entity_matcher import buscar_csv_by_solapa
 from tools.structural_validator import (
     validar_estructura_entidad,
     auditar_tipos_precision,
+    validar_campos_mandatorios,
 )
 from tools.report_generator import generar_reporte_estructura_markdown
 
@@ -74,6 +75,7 @@ def ejecutar_auditoria_modelo(carpeta_modulo):
 
     resultados_qa = []
     resultados_tipos_precision = []
+    resultados_mandatorios = []
 
     print("==================================================")
     print(
@@ -137,6 +139,7 @@ def ejecutar_auditoria_modelo(carpeta_modulo):
                     # Detección de columnas duplicadas
                     duplicados_diseno = validacion_struct.get("duplicados_diseno", {})
                     duplicados_csv = validacion_struct.get("duplicados_csv", {})
+                    orden_incorrecto = validacion_struct.get("orden_incorrecto", {})
 
                     res_item["faltantes"] = faltantes
                     res_item["extras"] = extras
@@ -144,6 +147,7 @@ def ejecutar_auditoria_modelo(carpeta_modulo):
                     res_item["inactivas_presentes"] = inactivas_presentes
                     res_item["duplicados_diseno"] = duplicados_diseno
                     res_item["duplicados_csv"] = duplicados_csv
+                    res_item["orden_incorrecto"] = orden_incorrecto
 
                     if (
                         faltantes
@@ -151,6 +155,7 @@ def ejecutar_auditoria_modelo(carpeta_modulo):
                         or inactivas_presentes
                         or duplicados_diseno
                         or duplicados_csv
+                        or orden_incorrecto
                     ):
                         res_item["estado"] = "ALERTA"
                     else:
@@ -161,6 +166,7 @@ def ejecutar_auditoria_modelo(carpeta_modulo):
                         f"'{nombre_csv_encontrado}': "
                         f"Faltantes={len(faltantes)} "
                         f"Extras={len(extras)} "
+                        f"Orden incorrecto={'SI' if orden_incorrecto else 'NO'} "
                         # f"Casing={len(casing_incorrecto)} "
                         f"Not used presentes={len(inactivas_presentes)} "
                         f"Duplicados diseño={len(duplicados_diseno)} "
@@ -181,7 +187,20 @@ def ejecutar_auditoria_modelo(carpeta_modulo):
                             }
                         )
 
-                    # print(df_solapa.columns.tolist())
+                    # Validación de campos mandatorios
+                    desvios_mandatorios = validar_campos_mandatorios(
+                        df_solapa, col_mapeo, df_csv
+                    )
+
+                    if desvios_mandatorios:
+                        res_item["estado"] = "ALERTA"
+                        resultados_mandatorios.append(
+                            {
+                                "solapa": nombre_solapa,
+                                "csv_nombre": nombre_csv_encontrado,
+                                "desvios": desvios_mandatorios,
+                            }
+                        )
 
                 else:
                     res_item["estado"] = "PENDIENTE"
@@ -201,6 +220,7 @@ def ejecutar_auditoria_modelo(carpeta_modulo):
         generar_reporte_estructura_markdown(
             resultados_qa,
             resultados_tipos_precision,
+            resultados_mandatorios,
             timestamp_str,
             total_csvs_carpeta,
             len(archivos_excel),

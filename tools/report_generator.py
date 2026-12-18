@@ -13,6 +13,7 @@ from datetime import datetime
 def generar_reporte_estructura_markdown(
     resultados_qa,
     resultados_tipos_precision,
+    resultados_mandatorios,
     timestamp_str,
     total_csvs_carpeta,
     total_archivos_excel,
@@ -106,7 +107,13 @@ def generar_reporte_estructura_markdown(
             inactivas = len(r.get("inactivas_presentes", []))
             duplicados_diseno = len(r.get("duplicados_diseno", {}))
             duplicados_csv = len(r.get("duplicados_csv", {}))
+            orden_incorrecto = bool(r.get("orden_incorrecto", {}))
             estado = r.get("estado", "N/A")
+
+            if estado == "ALERTA":
+                estado = '<span style="color:red"><strong>ALERTA</strong></span>'
+            elif estado == "OK":
+                estado = '<span style="color:green"><strong>OK</strong></span>'
 
             md.append(
                 f"- Solapa `{r['solapa']}`: "
@@ -115,6 +122,7 @@ def generar_reporte_estructura_markdown(
                 f"Not used presentes={inactivas} | "
                 f"Duplicados diseño={duplicados_diseno} | "
                 f"Duplicados CSV={duplicados_csv} | "
+                f"Orden incorrecto={'SI' if orden_incorrecto else 'NO'} | "
                 f"Estado={estado}"
             )
 
@@ -137,6 +145,20 @@ def generar_reporte_estructura_markdown(
 
             for extra in r.get("extras", []):
                 md.append(f"    - `{extra['columna']}`")
+                # Detalle de diferencias en el orden de las columnas
+                orden = r.get("orden_incorrecto", {})
+
+                if orden:
+                    md.append("")
+                    md.append("- **Orden de columnas incorrecto:**")
+
+                    md.append("  - **Orden esperado según diseño:**")
+                    md.append(f"    `{ ' → '.join(orden['esperado']) }`")
+
+                    md.append("  - **Orden encontrado en CSV:**")
+                    md.append(f"    `{ ' → '.join(orden['encontrado']) }`")
+
+                md.append("")
 
             # Control de diferencias de Casing (desactivado por requerimiento)
             # casing = r.get("casing_incorrecto", [])
@@ -227,6 +249,33 @@ def generar_reporte_estructura_markdown(
     else:
         md.append(
             "> **[OK] Validación exitosa:** No se detectaron desvíos en tipos de datos ni longitudes máximas (Scale/Precision) en ninguna de las entidades evaluadas.\n"
+        )
+
+    # Sección 6: Auditoría de Campos Mandatorios
+    md.append("---")
+    md.append("## Desvíos de Auditoría de Campos Mandatorios\n")
+
+    if resultados_mandatorios:
+        md.append(
+            "| Solapa / Entidad | Archivo CSV | Campo / Columna | Registros vacíos | Filas afectadas |"
+        )
+        md.append("| :--- | :--- | :--- | :--- | :--- |")
+
+        for rp in resultados_mandatorios:
+            for d in rp["desvios"]:
+                md.append(
+                    f"| {rp['solapa']} | {rp['csv_nombre']} | "
+                    f"{d['columna']} (diseño: {d.get('nombre_diseno', d['columna'])}) | "
+                    f"**{d['cantidad_vacios']}** | "
+                    f"{', '.join(map(str, d['filas']))} |"
+                )
+
+        md.append("")
+
+    else:
+        md.append(
+            "> **[OK] Validación exitosa:** No se detectaron valores vacíos "
+            "ni nulos en los campos marcados como Mandatory = Yes.\n"
         )
 
     contenido_md = "\n".join(md)
